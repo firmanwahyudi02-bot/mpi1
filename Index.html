@@ -1,0 +1,1016 @@
+<!doctype html>
+<html lang="id">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Petualangan Hardware dan Software</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <!-- Asumsi script SDK dari platform Anda -->
+  <script src="/_sdk/data_sdk.js"></script>
+  <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Poppins:wght@400;600;700&display=swap');
+        
+        * {
+            font-family: 'Poppins', sans-serif;
+        }
+        
+        h1, h2, h3 {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        .gradient-purple {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .gradient-blue {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .gradient-green {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        }
+
+        .gradient-orange {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .float-animation {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.05); opacity: 0.8; }
+        }
+
+        .pulse-glow {
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+
+        @keyframes slide-in {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .slide-in {
+            animation: slide-in 0.5s ease-out;
+        }
+
+        .star-icon {
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            background: #fbbf24;
+            clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+        }
+
+        .level-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            color: white;
+            font-weight: 600;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #fbbf24, #f59e0b);
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+
+        .challenge-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .challenge-card:hover:not(.locked) {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .challenge-card.locked {
+            opacity: 0.6;
+            cursor: not-allowed;
+            filter: grayscale(100%);
+        }
+
+        .fullscreen-btn {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.3);
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            border: none;
+            transition: all 0.3s ease;
+        }
+
+        .fullscreen-btn:hover {
+            background: rgba(0, 0, 0, 0.5);
+            transform: scale(1.1);
+        }
+
+        .difficulty-color-mudah {
+            background: linear-gradient(135deg, #84cc16 0%, #65a30d 100%);
+        }
+
+        .difficulty-color-sedang {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        }
+
+        .difficulty-color-sulit {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        }
+
+        .badge-complete {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #10b981;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .text-shadow-dark {
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+    </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/telemetry_sdk.js"></script>
+ </head>
+ <body class="h-full bg-gray-50">
+  <script src="/_sdk/element_sdk.js"></script>
+  
+  <button class="fullscreen-btn" id="fullscreenBtn"> <i data-lucide="maximize-2" style="width: 20px; height: 20px;"></i> </button>
+  
+  <div id="app" class="h-full overflow-auto"></div>
+  
+  <script>
+        let currentPage = 'landing';
+        let playerData = null;
+        let allPlayers = [];
+        let activeChallengeId = null;
+
+        const defaultConfig = {
+            theme_color: '#667eea'
+        };
+
+        let config = { ...defaultConfig };
+
+        // Data Tantangan HOTS
+        const challenges = {
+            'level_1_mudah': {
+                title: 'Level 1: Identifikasi - Mudah',
+                story: 'Suatu hari, Budi menyalakan komputernya. Lampu indikator di kotak CPU menyala, kipasnya terdengar berputar, namun layar di depannya tetap gelap gulita. Budi sudah menekan tombol di layar tersebut tapi tidak ada reaksi.',
+                question: 'Berdasarkan cerita di atas, perangkat keras (hardware) apa yang kemungkinan besar bermasalah? Jelaskan fungsi perangkat tersebut!',
+                hint: 'Pikirkan tentang perangkat yang berfungsi menampilkan gambar (Output).',
+                answer: 'Perangkat yang bermasalah kemungkinan besar adalah Monitor. Monitor adalah perangkat keras keluaran (Output Device) yang berfungsi untuk menampilkan hasil pemrosesan data secara visual.'
+            },
+            'level_1_sedang': {
+                title: 'Level 1: Identifikasi - Sedang',
+                story: 'Sekolah SMP Merdeka ingin membangun lab komputer baru. Mereka sudah menerima sumbangan berupa puluhan Monitor, Keyboard, dan Mouse. Namun, saat dirakit, komputer tersebut belum bisa memproses data apa pun.',
+                question: 'Perangkat keras utama apa yang belum mereka miliki? Sebutkan minimal 2 komponen penting di dalamnya!',
+                hint: 'Perangkat ini sering disebut sebagai "otak" dari komputer.',
+                answer: 'Mereka belum memiliki CPU (Central Processing Unit) / System Unit. Komponen penting di dalamnya: Processor, RAM, Motherboard, dan Hardisk/SSD.'
+            },
+            'level_1_sulit': {
+                title: 'Level 1: Identifikasi - Sulit',
+                story: 'Rina gemar bermain game edukasi 3D. Namun, saat ia memainkan game tersebut, gerakannya patah-patah (lag) dan komputernya sangat panas, padahal ruangannya ber-AC.',
+                question: 'Analisislah perangkat keras apa saja yang perlu dicek atau di-upgrade oleh Rina agar gamenya lancar!',
+                hint: 'Berhubungan dengan memori grafis dan suhu komputer.',
+                answer: 'Rina perlu mengecek/upgrade: 1) RAM (untuk kecepatan multitasking), 2) VGA Card (Kartu Grafis untuk render 3D), 3) Sistem Pendingin/Kipas prosesor.'
+            },
+            'level_2_mudah': {
+                title: 'Level 2: Analisis - Mudah',
+                story: 'Tono dibelikan laptop baru. Namun saat dinyalakan, layar hanya menampilkan tulisan: "No Operating System Found".',
+                question: 'Mengapa laptop baru tersebut tidak bisa langsung masuk ke tampilan menu? Apa peran sistem operasi?',
+                hint: 'Hardware tanpa software ibarat tubuh tanpa...',
+                answer: 'Karena belum terinstal Sistem Operasi (seperti Windows/Linux). OS adalah nyawa yang menjembatani hardware dengan pengguna agar bisa digunakan.'
+            },
+            'level_2_sedang': {
+                title: 'Level 2: Analisis - Sedang',
+                story: 'Siti diberi tugas: 1) Menulis laporan praktikum, 2) Membuat slide presentasi, 3) Mencari referensi dari internet.',
+                question: 'Kelompokkan dan sebutkan perangkat lunak aplikasi apa saja yang wajib ia instal!',
+                hint: 'Pikirkan aplikasi pengolah kata, presentasi, dan penjelajah web.',
+                answer: 'Menulis: Aplikasi Pengolah Kata (MS Word). Presentasi: Pembuat Presentasi (PowerPoint/Canva). Mencari referensi: Web Browser (Chrome/Firefox).'
+            },
+            'level_2_sulit': {
+                title: 'Level 2: Analisis - Sulit',
+                story: 'Sebuah perusahaan tiba-tiba tidak bisa membuka semua file penting mereka karena terkunci oleh program jahat. Di layar muncul pesan yang meminta tebusan uang.',
+                question: 'Apa nama jenis program jahat tersebut? Dan perangkat lunak jenis apa yang seharusnya diinstal perusahaan sejak awal?',
+                hint: 'Termasuk dalam Program Utilitas untuk keamanan.',
+                answer: 'Program jahat tersebut adalah Malware (Ransomware). Mereka seharusnya menginstal Perangkat Lunak Keamanan (Antivirus/Anti-malware) dan Firewall.'
+            },
+            'level_3_mudah': {
+                title: 'Level 3: Sintesis - Mudah',
+                story: 'Banyak orang tidak menyadari bahwa smartphone adalah sebuah sistem komputer berukuran mini.',
+                question: 'Sebutkan masing-masing 2 contoh Hardware (Input & Output) dan 2 contoh Software di smartphone!',
+                hint: 'Layar sentuh itu input atau output?',
+                answer: 'Hardware Input: Layar Sentuh, Mikrofon. Hardware Output: Layar (Visual), Speaker. Software: OS (Android/iOS) dan Aplikasi (WhatsApp/Youtube).'
+            },
+            'level_3_sedang': {
+                title: 'Level 3: Evaluasi - Sedang',
+                story: 'Bagas ingin komputernya lebih cepat untuk multitasking (membuka banyak aplikasi sekaligus). Ia bingung membeli Hardisk 1 TB atau RAM 8 GB.',
+                question: 'Pilihan mana yang paling tepat untuk masalah Bagas? Jelaskan!',
+                hint: 'Penyimpanan luas vs Penyimpanan sementara proses.',
+                answer: 'Membeli RAM 8 GB. Multitasking bergantung pada kapasitas RAM (memori sementara untuk aplikasi aktif). Hardisk hanya untuk menyimpan file permanen.'
+            },
+            'level_3_sulit': {
+                title: 'Level 3: Evaluasi Tinggi - Sulit',
+                story: 'Di masa depan, ilmuwan merancang robot dengan hardware super kuat menyerupai manusia.',
+                question: 'Mungkinkah robot tersebut bekerja mandiri TANPA perangkat lunak (software) sama sekali? Berikan alasan!',
+                hint: 'Apakah mesin besi bisa berpikir tanpa instruksi logika?',
+                answer: 'Tidak mungkin. Hardware hanyalah benda mati. Software adalah kode logika yang memberitahu hardware BAGAIMANA ia harus bekerja (termasuk AI).'
+            }
+        };
+
+        const dataHandler = {
+            onDataChanged(data) {
+                allPlayers = data;
+                if (playerData && playerData.__backendId) {
+                    const updated = allPlayers.find(p => p.__backendId === playerData.__backendId);
+                    if (updated) {
+                        playerData = updated;
+                    }
+                }
+            }
+        };
+
+        async function initApp() {
+            if (window.dataSdk && typeof window.dataSdk.init === 'function') {
+                try {
+                    await window.dataSdk.init(dataHandler);
+                } catch (e) {
+                    console.warn("SDK Init failed or not present, running in local mode.");
+                }
+            }
+            renderLanding();
+            setupFullscreen();
+            lucide.createIcons();
+        }
+
+        function setupFullscreen() {
+            document.getElementById('fullscreenBtn').addEventListener('click', () => {
+                const elem = document.documentElement;
+                if (!document.fullscreenElement) {
+                    elem.requestFullscreen().catch(err => {
+                        console.error(`Error attempting to enable fullscreen: ${err.message}`);
+                    });
+                } else {
+                    document.exitFullscreen();
+                }
+            });
+        }
+
+        // --- Helper & Utility Functions ---
+        function showNotification(message, type = 'info') {
+            const div = document.createElement('div');
+            div.className = `fixed top-6 left-1/2 transform -translate-x-1/2 px-6 py-4 rounded-xl text-white font-bold z-[100] shadow-2xl slide-in ${type === 'error' ? 'bg-red-500' : type === 'warning' ? 'bg-orange-500' : 'bg-green-500'}`;
+            div.innerText = message;
+            document.body.appendChild(div);
+            setTimeout(() => {
+                div.style.opacity = '0';
+                div.style.transition = 'opacity 0.5s';
+                setTimeout(() => div.remove(), 500);
+            }, 3000);
+        }
+
+        function countCompletedChallenges() {
+            if (!playerData) return 0;
+            const keys = ['level_1_mudah', 'level_1_sedang', 'level_1_sulit', 'level_2_mudah', 'level_2_sedang', 'level_2_sulit', 'level_3_mudah', 'level_3_sedang', 'level_3_sulit'];
+            return keys.filter(k => playerData[k]).length;
+        }
+
+        function countCompletedLevels() {
+            if (!playerData) return 0;
+            let levels = 0;
+            if (playerData.level_1_mudah && playerData.level_1_sedang && playerData.level_1_sulit) levels++;
+            if (playerData.level_2_mudah && playerData.level_2_sedang && playerData.level_2_sulit) levels++;
+            if (playerData.level_3_mudah && playerData.level_3_sedang && playerData.level_3_sulit) levels++;
+            return levels;
+        }
+
+        function calculateProgress() {
+            return countCompletedChallenges() / 9;
+        }
+
+        function isUnlocked(challengeId) {
+            if (challengeId === 'level_1_mudah') return true;
+            if (challengeId === 'level_1_sedang') return playerData['level_1_mudah'];
+            if (challengeId === 'level_1_sulit') return playerData['level_1_sedang'];
+            
+            if (challengeId === 'level_2_mudah') return playerData['level_1_sulit'];
+            if (challengeId === 'level_2_sedang') return playerData['level_2_mudah'];
+            if (challengeId === 'level_2_sulit') return playerData['level_2_sedang'];
+            
+            if (challengeId === 'level_3_mudah') return playerData['level_2_sulit'];
+            if (challengeId === 'level_3_sedang') return playerData['level_3_mudah'];
+            if (challengeId === 'level_3_sulit') return playerData['level_3_sedang'];
+            
+            return false;
+        }
+
+        function backToLanding() {
+            renderLanding();
+        }
+
+        // --- View Renderers ---
+        function renderLanding() {
+            currentPage = 'landing';
+            const appDiv = document.getElementById('app');
+            appDiv.innerHTML = `
+                <div class="h-full gradient-purple relative overflow-hidden">
+                    <div class="absolute inset-0 opacity-10">
+                        <div class="absolute top-10 left-10 w-32 h-32 bg-white rounded-full float-animation"></div>
+                        <div class="absolute bottom-20 right-20 w-48 h-48 bg-white rounded-full float-animation" style="animation-delay: 1s"></div>
+                        <div class="absolute top-1/2 left-1/3 w-24 h-24 bg-white rounded-full float-animation" style="animation-delay: 2s"></div>
+                    </div>
+
+                    <div class="relative z-10 h-full flex flex-col items-center justify-center px-6 overflow-y-auto py-10">
+                        <div class="text-center mb-10">
+                            <div class="text-6xl mb-4">🖥️⚙️</div>
+                            <h1 class="text-5xl md:text-6xl font-bold text-white mb-4 text-shadow-dark">Petualangan Hardware & Software</h1>
+                            <p class="text-xl text-white/90 max-w-2xl mx-auto">Jelajahi dunia teknologi komputer dan pelajari perbedaan antara hardware dan software secara interaktif!</p>
+                        </div>
+
+                        <div class="bg-gray-900 rounded-3xl p-8 md:p-10 max-w-2xl w-full shadow-2xl mb-8 slide-in">
+                            <h2 class="text-3xl font-bold text-white mb-6">Sambutan dari Pak Firman Wahyudi</h2>
+                            <div class="bg-gray-800 p-6 rounded-2xl text-gray-100 mb-8 border-l-4 border-yellow-400">
+                                <p class="text-lg leading-relaxed mb-4">
+                                    "Assalamu'alaikum Warahmatullahi Wabarakatuh! 🌟"
+                                </p>
+                                <p class="text-lg leading-relaxed mb-4">
+                                    Selamat datang di petualangan seru yang akan membawamu menjelajahi dunia teknologi! Dalam perjalanan ini, kamu akan menemukan bagaimana hardware dan software bekerja bersama menciptakan keajaiban digital.
+                                </p>
+                                <p class="text-lg leading-relaxed mb-4">
+                                    Jangan takut untuk bereksperimen, belajar, dan berkembang. Setiap tantangan adalah kesempatan untuk menjadi lebih pintar. Semangat, keberanian, dan rasa ingin tahu adalah modal terbesar mu!
+                                </p>
+                                <p class="text-lg leading-relaxed font-semibold text-yellow-300">
+                                    Mari kita wujudkan masa depan yang cerah melalui teknologi! 🚀
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-3xl p-8 md:p-10 max-w-2xl w-full shadow-2xl mb-8 slide-in" style="animation-delay: 0.2s">
+                            <h3 class="text-2xl font-bold text-gray-800 mb-6">Biodata Pemain</h3>
+                            <div class="space-y-4 mb-6">
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-700 mb-2">Nama Lengkap</label>
+                                    <input type="text" id="namaInput" placeholder="Masukkan nama lengkap Anda" 
+                                        class="w-full px-4 py-4 border-2 border-purple-300 rounded-xl focus:outline-none focus:border-purple-500 text-lg transition-colors" />
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-700 mb-2">Asal Sekolah</label>
+                                    <input type="text" id="sekolahInput" placeholder="Masukkan nama sekolah Anda" 
+                                        class="w-full px-4 py-4 border-2 border-purple-300 rounded-xl focus:outline-none focus:border-purple-500 text-lg transition-colors" />
+                                </div>
+                            </div>
+                            <button onclick="startGame()" class="gradient-purple w-full py-4 rounded-xl text-white font-bold text-xl hover:shadow-xl transition-all duration-300 flex items-center justify-center gap-2 transform hover:scale-[1.02]">
+                                <i data-lucide="play" style="width: 28px; height: 28px;"></i>
+                                Mulai Petualangan
+                            </button>
+                        </div>
+
+                        <p class="text-white/90 text-lg mb-8">🎮 Selesaikan semua level untuk menjadi Master Hardware & Software!</p>
+                    </div>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        async function startGame() {
+            const nama = document.getElementById('namaInput').value.trim();
+            const sekolah = document.getElementById('sekolahInput').value.trim();
+
+            if (!nama || !sekolah) {
+                showNotification('Mohon isi nama lengkap dan asal sekolah terlebih dahulu!', 'warning');
+                return;
+            }
+
+            // Inisialisasi Player Data
+            const newPlayer = {
+                id: Date.now().toString(),
+                nama_lengkap: nama,
+                asal_sekolah: sekolah,
+                level_saat_ini: 1,
+                level_1_mudah: false, level_1_sedang: false, level_1_sulit: false,
+                level_2_mudah: false, level_2_sedang: false, level_2_sulit: false,
+                level_3_mudah: false, level_3_sedang: false, level_3_sulit: false,
+                proyek_selesai: false,
+                total_poin: 0,
+                tanggal_mulai: new Date().toISOString()
+            };
+
+            if (window.dataSdk && typeof window.dataSdk.create === 'function') {
+                const result = await window.dataSdk.create(newPlayer);
+                if (result.isOk) {
+                    setTimeout(() => {
+                        if (allPlayers.length > 0) {
+                            playerData = allPlayers[allPlayers.length - 1];
+                            renderMainMenu();
+                        } else {
+                            playerData = newPlayer; // fallback jika array belum terupdate
+                            renderMainMenu();
+                        }
+                    }, 500);
+                } else {
+                    showNotification('Gagal membuat profil pemain. Coba lagi!', 'error');
+                }
+            } else {
+                // Jalankan di memori lokal jika SDK tidak ada (Mode Offline/Stand-alone)
+                playerData = newPlayer;
+                renderMainMenu();
+            }
+        }
+
+        function renderMainMenu() {
+            currentPage = 'menu';
+            const appDiv = document.getElementById('app');
+            const progressPercent = calculateProgress() * 100;
+
+            appDiv.innerHTML = `
+                <div class="gradient-purple min-h-full p-6 slide-in">
+                    <div class="max-w-6xl mx-auto">
+                        <!-- Header -->
+                        <div class="bg-white/10 backdrop-blur-md rounded-2xl p-6 mb-8 text-white shadow-lg">
+                            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                                <div>
+                                    <h1 class="text-4xl font-bold mb-2">Halo, ${playerData.nama_lengkap}! 👋</h1>
+                                    <p class="text-lg text-white/90">Dari: <strong>${playerData.asal_sekolah}</strong></p>
+                                </div>
+                                <button onclick="backToLanding()" class="bg-white/20 hover:bg-white/30 px-6 py-3 rounded-xl transition-all text-sm font-semibold flex items-center gap-2">
+                                    <i data-lucide="log-out"></i> Keluar
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Progress Bar -->
+                        <div class="bg-white rounded-3xl p-8 mb-8 shadow-2xl">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-2xl font-bold text-gray-800">Progres Pembelajaran</h3>
+                                <span class="text-3xl font-bold text-purple-600">${Math.round(progressPercent)}%</span>
+                            </div>
+                            <div class="progress-bar h-4 rounded-full bg-gray-100">
+                                <div class="progress-fill h-full rounded-full transition-all duration-1000" style="width: ${progressPercent}%"></div>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
+                                <div class="text-center p-6 bg-blue-50 rounded-2xl border-2 border-blue-100">
+                                    <p class="text-gray-600 text-lg mb-1">Level Diselesaikan</p>
+                                    <p class="text-4xl font-extrabold text-blue-600">${countCompletedLevels()}/3</p>
+                                </div>
+                                <div class="text-center p-6 bg-green-50 rounded-2xl border-2 border-green-100">
+                                    <p class="text-gray-600 text-lg mb-1">Poin Total</p>
+                                    <p class="text-4xl font-extrabold text-green-600">${playerData.total_poin}</p>
+                                </div>
+                                <div class="text-center p-6 bg-orange-50 rounded-2xl border-2 border-orange-100">
+                                    <p class="text-gray-600 text-lg mb-1">Tantangan Selesai</p>
+                                    <p class="text-4xl font-extrabold text-orange-600">${countCompletedChallenges()}/9</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Menu Cards -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <!-- Tujuan Pembelajaran -->
+                            <div class="gradient-blue rounded-3xl p-10 text-white cursor-pointer shadow-xl hover:shadow-2xl transition-all transform hover:-translate-y-2" onclick="showPage('tujuan')">
+                                <div class="text-6xl mb-6">🎯</div>
+                                <h2 class="text-3xl font-bold mb-3">Tujuan Pembelajaran</h2>
+                                <p class="text-white/90 text-lg leading-relaxed">Pelajari tujuan dan panduan penggunaan aplikasi interaktif ini.</p>
+                            </div>
+
+                            <!-- Rangkuman Materi -->
+                            <div class="gradient-green rounded-3xl p-10 text-white cursor-pointer shadow-xl hover:shadow-2xl transition-all transform hover:-translate-y-2" onclick="showPage('rangkuman')">
+                                <div class="text-6xl mb-6">📚</div>
+                                <h2 class="text-3xl font-bold mb-3">Rangkuman Materi</h2>
+                                <p class="text-white/90 text-lg leading-relaxed">Pelajari konsep dasar Hardware, Software, dan contoh nyatanya.</p>
+                            </div>
+
+                            <!-- Ayo Berpetualang -->
+                            <div class="gradient-orange rounded-3xl p-10 text-white cursor-pointer shadow-xl hover:shadow-2xl transition-all transform hover:-translate-y-2 md:col-span-2 lg:col-span-1" onclick="showPage('adventure')">
+                                <div class="text-6xl mb-6">🗺️</div>
+                                <h2 class="text-3xl font-bold mb-3">Ayo Berpetualang</h2>
+                                <p class="text-white/90 text-lg leading-relaxed">Taklukkan 3 level tantangan HOTS untuk membuktikan kemampuanmu!</p>
+                            </div>
+
+                            <!-- Asesmen Sumatif -->
+                            <div class="gradient-purple rounded-3xl p-10 text-white cursor-pointer shadow-xl hover:shadow-2xl transition-all transform hover:-translate-y-2 md:col-span-2 lg:col-span-1" onclick="showPage('asesmen')">
+                                <div class="text-6xl mb-6">💼</div>
+                                <h2 class="text-3xl font-bold mb-3">Asesmen Sumatif</h2>
+                                <p class="text-white/90 text-lg leading-relaxed">Kerjakan proyek tantangan merakit komputer impianmu.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        function showPage(page) {
+            if (page === 'tujuan') renderTujuan();
+            else if (page === 'rangkuman') renderRangkuman();
+            else if (page === 'adventure') renderAdventure();
+            else if (page === 'asesmen') renderAsesmen();
+        }
+
+        function renderTujuan() {
+            const appDiv = document.getElementById('app');
+            appDiv.innerHTML = `
+                <div class="gradient-blue min-h-full p-6 slide-in">
+                    <div class="max-w-5xl mx-auto">
+                        <button onclick="renderMainMenu()" class="mb-8 bg-white/20 hover:bg-white/30 px-6 py-3 rounded-xl text-white font-bold transition-all flex items-center gap-3 text-lg backdrop-blur-sm">
+                            <i data-lucide="arrow-left" style="width: 24px; height: 24px;"></i>
+                            Kembali ke Menu Utama
+                        </button>
+
+                        <div class="bg-white rounded-3xl p-8 md:p-12 shadow-2xl">
+                            <h1 class="text-4xl md:text-5xl font-bold text-blue-600 mb-10 flex items-center gap-4">
+                                <i data-lucide="target" style="width: 48px; height: 48px;"></i> Tujuan Pembelajaran
+                            </h1>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
+                                <div>
+                                    <h2 class="text-2xl font-bold text-gray-800 mb-6 border-b-2 border-gray-100 pb-4">Tujuan yang Dicapai:</h2>
+                                    <div class="space-y-4">
+                                        <div class="flex gap-4 p-5 bg-blue-50 rounded-2xl border border-blue-100">
+                                            <i data-lucide="check-circle-2" class="text-green-500 flex-shrink-0 mt-1" style="width: 28px; height: 28px;"></i>
+                                            <div>
+                                                <p class="font-bold text-gray-800 text-lg mb-1">Memahami Hardware</p>
+                                                <p class="text-gray-600">Siswa mampu menjelaskan perangkat keras dan contohnya.</p>
+                                            </div>
+                                        </div>
+                                        <div class="flex gap-4 p-5 bg-blue-50 rounded-2xl border border-blue-100">
+                                            <i data-lucide="check-circle-2" class="text-green-500 flex-shrink-0 mt-1" style="width: 28px; height: 28px;"></i>
+                                            <div>
+                                                <p class="font-bold text-gray-800 text-lg mb-1">Memahami Software</p>
+                                                <p class="text-gray-600">Siswa mampu menjelaskan perangkat lunak dan jenis aplikasinya.</p>
+                                            </div>
+                                        </div>
+                                        <div class="flex gap-4 p-5 bg-blue-50 rounded-2xl border border-blue-100">
+                                            <i data-lucide="check-circle-2" class="text-green-500 flex-shrink-0 mt-1" style="width: 28px; height: 28px;"></i>
+                                            <div>
+                                                <p class="font-bold text-gray-800 text-lg mb-1">Analisis Interaksi (HOTS)</p>
+                                                <p class="text-gray-600">Mampu menganalisis masalah pada interaksi hardware & software melalui studi kasus.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <h2 class="text-2xl font-bold text-gray-800 mb-6 border-b-2 border-gray-100 pb-4">Panduan Penggunaan:</h2>
+                                    <div class="space-y-4">
+                                        <div class="flex gap-4 items-center p-4">
+                                            <div class="bg-blue-600 text-white rounded-full w-12 h-12 flex items-center justify-center font-bold text-xl flex-shrink-0 shadow-lg">1</div>
+                                            <div>
+                                                <p class="font-bold text-gray-800 text-lg">Pelajari Materi</p>
+                                                <p class="text-gray-600">Baca rangkuman materi dengan saksama.</p>
+                                            </div>
+                                        </div>
+                                        <div class="flex gap-4 items-center p-4">
+                                            <div class="bg-blue-600 text-white rounded-full w-12 h-12 flex items-center justify-center font-bold text-xl flex-shrink-0 shadow-lg">2</div>
+                                            <div>
+                                                <p class="font-bold text-gray-800 text-lg">Mulai Berpetualang</p>
+                                                <p class="text-gray-600">Buka level secara berurutan dan selesaikan studi kasusnya.</p>
+                                            </div>
+                                        </div>
+                                        <div class="flex gap-4 items-center p-4">
+                                            <div class="bg-blue-600 text-white rounded-full w-12 h-12 flex items-center justify-center font-bold text-xl flex-shrink-0 shadow-lg">3</div>
+                                            <div>
+                                                <p class="font-bold text-gray-800 text-lg">Gunakan Layar Sentuh</p>
+                                                <p class="text-gray-600">Ketuk layar IFP untuk memunculkan keyboard saat menjawab.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="mt-8 p-6 bg-yellow-50 rounded-2xl border-l-8 border-yellow-400">
+                                        <p class="font-bold text-gray-800 text-lg mb-2">💡 Tips Sukses:</p>
+                                        <p class="text-gray-700 leading-relaxed">Jawablah pertanyaan secara panjang, analitis, dan berikan alasan logis. Tantangan ini didesain untuk melatih daya kritis kamu (HOTS).</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        function renderRangkuman() {
+            const appDiv = document.getElementById('app');
+            appDiv.innerHTML = `
+                <div class="gradient-green min-h-full p-6 slide-in">
+                    <div class="max-w-5xl mx-auto">
+                        <button onclick="renderMainMenu()" class="mb-8 bg-white/20 hover:bg-white/30 px-6 py-3 rounded-xl text-white font-bold transition-all flex items-center gap-3 text-lg backdrop-blur-sm">
+                            <i data-lucide="arrow-left" style="width: 24px; height: 24px;"></i>
+                            Kembali ke Menu Utama
+                        </button>
+
+                        <div class="bg-white rounded-3xl p-8 md:p-12 shadow-2xl">
+                            <h1 class="text-4xl md:text-5xl font-bold text-green-600 mb-12 flex items-center gap-4 border-b-4 border-green-100 pb-6">
+                                <i data-lucide="book-open" style="width: 48px; height: 48px;"></i> Rangkuman Materi
+                            </h1>
+
+                            <!-- Hardware Section -->
+                            <div class="mb-12 p-8 md:p-10 bg-gradient-to-br from-blue-50 to-blue-100 rounded-3xl border-l-8 border-blue-500 shadow-sm relative overflow-hidden">
+                                <i data-lucide="cpu" class="absolute -bottom-10 -right-10 text-blue-200 opacity-50" style="width: 200px; height: 200px;"></i>
+                                <div class="relative z-10">
+                                    <h2 class="text-3xl font-bold text-blue-800 mb-6 flex items-center gap-3">
+                                        <i data-lucide="monitor"></i> Hardware (Perangkat Keras)
+                                    </h2>
+                                    
+                                    <div class="mb-8">
+                                        <p class="text-xl text-gray-700 leading-relaxed font-medium">Hardware adalah komponen fisik dari komputer yang dapat dilihat dan disentuh. Berfungsi sebagai "mesin/tubuh" utama yang melakukan eksekusi instruksi.</p>
+                                    </div>
+
+                                    <h3 class="text-2xl font-bold text-gray-800 mb-6">4 Kelompok Utama Hardware:</h3>
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-blue-100 transform hover:scale-[1.02] transition-all">
+                                            <p class="font-bold text-blue-700 text-xl mb-2 flex items-center gap-2"><i data-lucide="keyboard"></i> Input (Masukan)</p>
+                                            <p class="text-gray-600 mb-3">Memasukkan data ke sistem.</p>
+                                            <span class="inline-block px-3 py-1 bg-blue-100 text-blue-800 font-semibold rounded-lg text-sm">Contoh: Keyboard, Mouse, Mic</span>
+                                        </div>
+                                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-blue-100 transform hover:scale-[1.02] transition-all">
+                                            <p class="font-bold text-blue-700 text-xl mb-2 flex items-center gap-2"><i data-lucide="cpu"></i> Process (Pemrosesan)</p>
+                                            <p class="text-gray-600 mb-3">Mengolah data secara komputasi.</p>
+                                            <span class="inline-block px-3 py-1 bg-blue-100 text-blue-800 font-semibold rounded-lg text-sm">Contoh: CPU (Prosesor), RAM, VGA</span>
+                                        </div>
+                                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-blue-100 transform hover:scale-[1.02] transition-all">
+                                            <p class="font-bold text-blue-700 text-xl mb-2 flex items-center gap-2"><i data-lucide="printer"></i> Output (Keluaran)</p>
+                                            <p class="text-gray-600 mb-3">Menampilkan hasil informasi.</p>
+                                            <span class="inline-block px-3 py-1 bg-blue-100 text-blue-800 font-semibold rounded-lg text-sm">Contoh: Monitor, Printer, Speaker</span>
+                                        </div>
+                                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-blue-100 transform hover:scale-[1.02] transition-all">
+                                            <p class="font-bold text-blue-700 text-xl mb-2 flex items-center gap-2"><i data-lucide="hard-drive"></i> Storage (Penyimpanan)</p>
+                                            <p class="text-gray-600 mb-3">Menyimpan data secara permanen.</p>
+                                            <span class="inline-block px-3 py-1 bg-blue-100 text-blue-800 font-semibold rounded-lg text-sm">Contoh: Hardisk, SSD, Flashdisk</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Software Section -->
+                            <div class="p-8 md:p-10 bg-gradient-to-br from-purple-50 to-purple-100 rounded-3xl border-l-8 border-purple-500 shadow-sm relative overflow-hidden">
+                                <i data-lucide="code" class="absolute -bottom-10 -right-10 text-purple-200 opacity-50" style="width: 200px; height: 200px;"></i>
+                                <div class="relative z-10">
+                                    <h2 class="text-3xl font-bold text-purple-800 mb-6 flex items-center gap-3">
+                                        <i data-lucide="app-window"></i> Software (Perangkat Lunak)
+                                    </h2>
+                                    
+                                    <div class="mb-8">
+                                        <p class="text-xl text-gray-700 leading-relaxed font-medium">Software adalah program atau kode instruksi tak kasat mata yang memberi tahu hardware apa yang harus dilakukan. Ibarat "jiwa" bagi sebuah tubuh komputer.</p>
+                                    </div>
+
+                                    <h3 class="text-2xl font-bold text-gray-800 mb-6">3 Jenis Software Utama:</h3>
+                                    <div class="space-y-5">
+                                        <div class="bg-white p-6 rounded-2xl shadow-sm border-l-8 border-purple-400">
+                                            <h4 class="font-bold text-purple-700 text-xl mb-2 flex items-center gap-2"><i data-lucide="settings"></i> 1. Sistem Operasi (OS)</h4>
+                                            <p class="text-gray-700 text-lg mb-3">Software paling mendasar yang mengelola seluruh hardware dan aplikasi lainnya agar bisa berjalan seirama.</p>
+                                            <p class="text-purple-800 bg-purple-100 px-3 py-2 inline-block rounded-lg font-bold">Contoh: Windows, macOS, Android, iOS, Linux</p>
+                                        </div>
+                                        <div class="bg-white p-6 rounded-2xl shadow-sm border-l-8 border-purple-400">
+                                            <h4 class="font-bold text-purple-700 text-xl mb-2 flex items-center gap-2"><i data-lucide="smartphone"></i> 2. Program Aplikasi</h4>
+                                            <p class="text-gray-700 text-lg mb-3">Software yang dibuat untuk membantu pekerjaan atau kebutuhan spesifik manusia sehari-hari.</p>
+                                            <p class="text-purple-800 bg-purple-100 px-3 py-2 inline-block rounded-lg font-bold">Contoh: MS Word, Google Chrome, WhatsApp, Game</p>
+                                        </div>
+                                        <div class="bg-white p-6 rounded-2xl shadow-sm border-l-8 border-purple-400">
+                                            <h4 class="font-bold text-purple-700 text-xl mb-2 flex items-center gap-2"><i data-lucide="shield-check"></i> 3. Program Utilitas</h4>
+                                            <p class="text-gray-700 text-lg mb-3">Program pendukung untuk merawat, memperbaiki, dan menjaga keamanan sistem komputer.</p>
+                                            <p class="text-purple-800 bg-purple-100 px-3 py-2 inline-block rounded-lg font-bold">Contoh: Antivirus, WinRAR, Disk Cleanup</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        function renderAdventure() {
+            const appDiv = document.getElementById('app');
+            
+            const renderDifficultyCard = (level, diffId, diffName, points, colorClass) => {
+                const challengeId = `level_${level}_${diffId}`;
+                const unlocked = isUnlocked(challengeId);
+                const done = playerData[challengeId];
+                
+                let lockStateHtml = '';
+                let cardStyle = '';
+
+                if (done) {
+                    lockStateHtml = `<div class="absolute top-4 right-4 bg-white text-green-600 rounded-full p-2 shadow-lg"><i data-lucide="check-circle-2"></i></div>`;
+                    cardStyle = 'bg-green-500 text-white shadow-lg border-2 border-green-400 transform hover:-translate-y-2';
+                } else if (!unlocked) {
+                    lockStateHtml = `<div class="absolute inset-0 bg-gray-900/40 rounded-2xl flex items-center justify-center backdrop-blur-[1px]"><i data-lucide="lock" class="text-white w-12 h-12 opacity-80"></i></div>`;
+                    cardStyle = 'bg-gray-200 text-gray-500 border-2 border-gray-300 locked';
+                } else {
+                    lockStateHtml = `<div class="absolute top-4 right-4 bg-white/30 text-white rounded-full p-2"><i data-lucide="unlock"></i></div>`;
+                    cardStyle = `${colorClass} text-white shadow-xl transform hover:-translate-y-2`;
+                }
+
+                return `
+                    <div class="relative rounded-2xl p-6 ${cardStyle} challenge-card flex flex-col items-center justify-center min-h-[160px] cursor-pointer"
+                         ${unlocked && !done ? `onclick="openChallenge('${challengeId}')"` : ''}
+                         ${done ? `onclick="openChallenge('${challengeId}')"` : ''}>
+                        ${lockStateHtml}
+                        <div class="text-center mt-2">
+                            <h4 class="font-bold text-2xl mb-2">${diffName}</h4>
+                            <div class="flex justify-center gap-1 mb-2">
+                                ${Array(points).fill(0).map(() => `<div class="star-icon w-5 h-5"></div>`).join('')}
+                            </div>
+                            ${done ? '<span class="badge-complete text-sm bg-white/20 text-white mt-2">SELESAI</span>' : ''}
+                        </div>
+                    </div>
+                `;
+            };
+
+            appDiv.innerHTML = `
+                <div class="gradient-orange min-h-full p-6 slide-in pb-20">
+                    <div class="max-w-6xl mx-auto">
+                        <div class="flex justify-between items-center mb-8 bg-white/20 p-4 rounded-2xl backdrop-blur-sm">
+                            <button onclick="renderMainMenu()" class="bg-white/90 hover:bg-white px-6 py-3 rounded-xl text-orange-600 font-bold transition-all flex items-center gap-3">
+                                <i data-lucide="arrow-left"></i> Menu Utama
+                            </button>
+                            <div class="bg-orange-800 text-white px-6 py-3 rounded-xl font-bold flex items-center gap-2 shadow-lg">
+                                <i data-lucide="map"></i> Peta Misi
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-3xl p-8 shadow-2xl mb-10 text-center border-4 border-orange-200">
+                            <h2 class="text-4xl font-bold text-orange-600 mb-4">Selesaikan Semua Tantangan Berurutan!</h2>
+                            <p class="text-xl text-gray-600 mb-6">Pilih level yang terbuka untuk mengerjakan studi kasus HOTS.</p>
+                            
+                            <div class="max-w-2xl mx-auto bg-gray-100 rounded-full h-6 overflow-hidden shadow-inner border border-gray-200">
+                                <div class="bg-gradient-to-r from-green-400 to-green-600 h-full transition-all duration-1000 flex items-center justify-end pr-2" 
+                                     style="width: ${(countCompletedChallenges() / 9) * 100}%">
+                                </div>
+                            </div>
+                            <p class="mt-3 font-bold text-gray-700">Progres: ${countCompletedChallenges()} / 9 Misi Terselesaikan</p>
+                        </div>
+
+                        <div class="space-y-10">
+                            <!-- LEVEL 1 -->
+                            <div class="bg-white rounded-3xl shadow-xl overflow-hidden border-2 border-blue-100">
+                                <div class="bg-blue-600 p-5 text-white">
+                                    <h3 class="text-3xl font-bold flex items-center gap-3"><i data-lucide="search"></i> Level 1: Dasar Hardware</h3>
+                                </div>
+                                <div class="p-8 grid grid-cols-1 md:grid-cols-3 gap-6">
+                                    ${renderDifficultyCard('1', 'mudah', 'Mudah', 1, 'difficulty-color-mudah')}
+                                    ${renderDifficultyCard('1', 'sedang', 'Sedang', 2, 'difficulty-color-sedang')}
+                                    ${renderDifficultyCard('1', 'sulit', 'Sulit', 3, 'difficulty-color-sulit')}
+                                </div>
+                            </div>
+
+                            <!-- LEVEL 2 -->
+                            <div class="bg-white rounded-3xl shadow-xl overflow-hidden border-2 border-purple-100">
+                                <div class="bg-purple-600 p-5 text-white">
+                                    <h3 class="text-3xl font-bold flex items-center gap-3"><i data-lucide="layout-grid"></i> Level 2: Software & OS</h3>
+                                </div>
+                                <div class="p-8 grid grid-cols-1 md:grid-cols-3 gap-6">
+                                    ${renderDifficultyCard('2', 'mudah', 'Mudah', 1, 'difficulty-color-mudah')}
+                                    ${renderDifficultyCard('2', 'sedang', 'Sedang', 2, 'difficulty-color-sedang')}
+                                    ${renderDifficultyCard('2', 'sulit', 'Sulit', 3, 'difficulty-color-sulit')}
+                                </div>
+                            </div>
+
+                            <!-- LEVEL 3 -->
+                            <div class="bg-white rounded-3xl shadow-xl overflow-hidden border-2 border-orange-100">
+                                <div class="bg-orange-600 p-5 text-white">
+                                    <h3 class="text-3xl font-bold flex items-center gap-3"><i data-lucide="brain-circuit"></i> Level 3: Pemecahan Masalah</h3>
+                                </div>
+                                <div class="p-8 grid grid-cols-1 md:grid-cols-3 gap-6">
+                                    ${renderDifficultyCard('3', 'mudah', 'Mudah', 1, 'difficulty-color-mudah')}
+                                    ${renderDifficultyCard('3', 'sedang', 'Sedang', 2, 'difficulty-color-sedang')}
+                                    ${renderDifficultyCard('3', 'sulit', 'Sulit', 3, 'difficulty-color-sulit')}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        function openChallenge(challengeId) {
+            activeChallengeId = challengeId;
+            const data = challenges[challengeId];
+            const isDone = playerData[challengeId];
+            const appDiv = document.getElementById('app');
+
+            appDiv.innerHTML = `
+                <div class="min-h-full bg-gray-900 flex flex-col slide-in">
+                    <!-- Header -->
+                    <div class="bg-indigo-700 p-6 flex justify-between items-center flex-shrink-0 text-white shadow-xl">
+                        <h2 class="text-3xl font-bold flex items-center gap-3"><i data-lucide="sword"></i> ${data.title}</h2>
+                        <button onclick="renderAdventure()" class="bg-white/20 hover:bg-white/30 px-5 py-2 rounded-lg font-bold flex items-center gap-2 transition-all">
+                            <i data-lucide="x"></i> Batal / Tutup
+                        </button>
+                    </div>
+
+                    <!-- Content -->
+                    <div class="p-6 md:p-10 flex-grow overflow-y-auto w-full max-w-5xl mx-auto flex flex-col">
+                        
+                        <!-- Story -->
+                        <div class="bg-gray-100 p-8 rounded-3xl border-l-8 border-indigo-500 mb-8 shadow-lg">
+                            <p class="text-2xl text-gray-800 leading-relaxed font-medium">"${data.story}"</p>
+                        </div>
+
+                        <!-- Question -->
+                        <div class="bg-white p-8 rounded-3xl shadow-lg mb-8">
+                            <h3 class="text-2xl font-bold text-gray-700 mb-4 flex items-center gap-2">
+                                <i data-lucide="target" class="text-red-500"></i> Misi Analisis Kamu:
+                            </h3>
+                            <p class="text-2xl md:text-3xl text-gray-900 font-bold mb-6">${data.question}</p>
+                            
+                            <div class="bg-yellow-100 text-yellow-800 px-6 py-4 rounded-xl text-lg font-medium inline-block border border-yellow-300 shadow-sm">
+                                💡 <strong>Hint:</strong> ${data.hint}
+                            </div>
+                        </div>
+
+                        <!-- Input / Feedback Area -->
+                        <div id="challengeInteractionArea" class="bg-white p-8 rounded-3xl shadow-lg mb-10 flex-grow">
+                            ${isDone ? generateFeedbackHTML(data) : generateInputHTML(challengeId)}
+                        </div>
+                    </div>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        function generateInputHTML(challengeId) {
+            return `
+                <div class="space-y-6 slide-in">
+                    <div>
+                        <label class="block text-2xl font-bold text-gray-800 mb-2">Tulis Jawaban Analisismu di Sini:</label>
+                        <p class="text-gray-500 italic mb-4">*(Ketuk kotak teks di bawah untuk memunculkan keyboard di layar)*</p>
+                        <textarea id="challengeAnswer" 
+                            class="w-full h-64 p-6 text-xl md:text-2xl border-4 border-gray-200 rounded-2xl focus:border-indigo-500 focus:outline-none focus:ring-4 ring-indigo-200 resize-none transition-all shadow-inner bg-gray-50 text-gray-800"
+                            placeholder="Ketik penjelasan logis kamu atau diskusikan dulu dengan teman..."></textarea>
+                    </div>
+                    <button onclick="submitChallenge('${challengeId}')" 
+                        class="w-full bg-green-500 hover:bg-green-600 text-white font-bold text-3xl py-6 rounded-2xl shadow-xl transition-all transform hover:scale-[1.02] flex items-center justify-center gap-3">
+                        <i data-lucide="send" style="width: 32px; height: 32px;"></i> KIRIM JAWABAN & CEK
+                    </button>
+                </div>
+            `;
+        }
+
+        function generateFeedbackHTML(data) {
+            return `
+                <div class="space-y-8 slide-in">
+                    <div class="bg-green-50 p-8 rounded-3xl border-4 border-green-400">
+                        <h3 class="text-3xl font-bold text-green-700 mb-6 flex items-center gap-3">
+                            <i data-lucide="check-circle-2" style="width: 40px; height: 40px;"></i> 
+                            Kerja Bagus, Penjelajah!
+                        </h3>
+                        <p class="text-2xl text-gray-700 mb-6 font-medium">Kamu telah menyelesaikan misi ini. Mari kita pelajari atau bandingkan analisismu dengan kunci jawaban ideal berikut:</p>
+                        
+                        <div class="bg-white p-6 rounded-2xl border border-green-200 shadow-sm">
+                            <h4 class="font-bold text-gray-800 text-xl mb-3 border-b border-gray-200 pb-2">Kunci Pembahasan:</h4>
+                            <p class="text-2xl text-gray-800 leading-relaxed font-semibold">${data.answer}</p>
+                        </div>
+                    </div>
+
+                    <button onclick="renderAdventure()" 
+                        class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-2xl py-6 rounded-2xl shadow-xl transition-all transform hover:scale-[1.02] flex items-center justify-center gap-3">
+                        LANJUTKAN MISI BERIKUTNYA <i data-lucide="arrow-right"></i>
+                    </button>
+                </div>
+            `;
+        }
+
+        async function submitChallenge(challengeId) {
+            const answerElement = document.getElementById('challengeAnswer');
+            const answer = answerElement.value.trim();
+
+            if (answer.length < 15) {
+                showNotification("Jawabanmu terlalu singkat! Ketikkan penjelasan yang lebih lengkap atau kata kuncinya.", 'warning');
+                answerElement.focus();
+                return;
+            }
+
+            // Hitung poin (mudah=100, sedang=200, sulit=300)
+            let addPoint = 100;
+            if (challengeId.includes('sedang')) addPoint = 200;
+            if (challengeId.includes('sulit')) addPoint = 300;
+
+            playerData[challengeId] = true;
+            playerData.total_poin += addPoint;
+
+            if (window.dataSdk && playerData.__backendId) {
+                const res = await window.dataSdk.update(playerData.__backendId, playerData);
+                if (!res.isOk) {
+                    showNotification('Progres gagal tersimpan ke server, tapi kamu bisa lanjut secara offline!', 'warning');
+                }
+            }
+
+            const data = challenges[challengeId];
+            const container = document.getElementById('challengeInteractionArea');
+            container.innerHTML = generateFeedbackHTML(data);
+            lucide.createIcons();
+            showNotification('Jawaban berhasil dikirim! 🌟', 'success');
+        }
+
+        function renderAsesmen() {
+            const appDiv = document.getElementById('app');
+            appDiv.innerHTML = `
+                <div class="gradient-purple min-h-full p-6 slide-in">
+                    <div class="max-w-5xl mx-auto">
+                        <button onclick="renderMainMenu()" class="mb-8 bg-white/20 hover:bg-white/30 px-6 py-3 rounded-xl text-white font-bold transition-all flex items-center gap-3 text-lg backdrop-blur-sm">
+                            <i data-lucide="arrow-left" style="width: 24px; height: 24px;"></i>
+                            Kembali ke Menu Utama
+                        </button>
+                        
+                        <div class="bg-white p-8 md:p-12 rounded-3xl shadow-2xl border-t-8 border-yellow-400 relative overflow-hidden">
+                            <!-- Background Decoration -->
+                            <i data-lucide="trophy" class="absolute -top-10 -right-10 text-yellow-100 opacity-50" style="width: 250px; height: 250px;"></i>
+                            
+                            <div class="relative z-10">
+                                <div class="inline-block bg-purple-100 text-purple-800 px-5 py-2 rounded-full font-bold text-sm mb-8 uppercase tracking-wider shadow-sm">
+                                    <i data-lucide="presentation" class="inline w-4 h-4 mr-1"></i> Aktivitas Praktik
+                                </div>
+                                
+                                <h3 class="text-4xl md:text-5xl font-extrabold text-gray-900 mb-6 leading-tight">Proyek Akhir:<br/>"Merakit Komputer Impian" 🛠️</h3>
+                                
+                                <p class="text-2xl text-gray-600 mb-10 leading-relaxed font-medium">
+                                    Selamat, kamu telah mencapai tahap akhir! Untuk membuktikan pemahamanmu tentang Hardware dan Software, kerjakan proyek seru ini secara mandiri atau berkelompok di kelas.
+                                </p>
+
+                                <div class="bg-purple-50 p-8 rounded-3xl border border-purple-200 mb-10 shadow-inner">
+                                    <h4 class="text-2xl font-bold text-purple-900 border-b-2 border-purple-200 pb-4 mb-6 flex items-center gap-2">
+                                        <i data-lucide="list-checks"></i> Langkah Kerja:
+                                    </h4>
+                                    <ol class="list-decimal list-inside space-y-6 text-xl text-gray-700">
+                                        <li class="font-medium">Buatlah desain atau poster infografis kreatif (bisa menggunakan karton atau Canva).</li>
+                                        <li class="font-medium">Tentukan <strong>tujuan spesifik</strong> komputer tersebut (Misal: <em>Untuk kasir minimarket, gaming berat, atau desain grafis</em>).</li>
+                                        <li class="font-medium flex flex-col md:inline">
+                                            Pilih komponen <strong>Hardware</strong> yang wajib ada:
+                                            <div class="ml-8 mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-lg">
+                                                <div class="bg-white p-3 rounded-xl shadow-sm border border-gray-100 flex items-center gap-2"><i data-lucide="keyboard" class="text-blue-500 w-5 h-5"></i> Min. 2 Input Device</div>
+                                                <div class="bg-white p-3 rounded-xl shadow-sm border border-gray-100 flex items-center gap-2"><i data-lucide="monitor" class="text-green-500 w-5 h-5"></i> Min. 2 Output Device</div>
+                                                <div class="bg-white p-3 rounded-xl shadow-sm border border-gray-100 flex items-center gap-2"><i data-lucide="cpu" class="text-red-500 w-5 h-5"></i> Prosesor (CPU & RAM)</div>
+                                                <div class="bg-white p-3 rounded-xl shadow-sm border border-gray-100 flex items-center gap-2"><i data-lucide="hard-drive" class="text-purple-500 w-5 h-5"></i> Storage (Penyimpanan)</div>
+                                            </div>
+                                        </li>
+                                        <li class="font-medium mt-4">
+                                            Tentukan <strong>Software</strong> utama di dalamnya:
+                                            <ul class="list-disc list-inside ml-8 mt-2 text-lg text-gray-600 space-y-2">
+                                                <li>Pilih Sistem Operasinya.</li>
+                                                <li>Tuliskan 3 Aplikasi yang paling penting untuk menunjang komputermu.</li>
+                                            </ul>
+                                        </li>
+                                        <li class="font-bold text-purple-700 mt-6 bg-purple-100 p-4 rounded-xl border border-purple-300">
+                                            🌟 Bagian Terpenting: Presentasikan alasan (analisis) MENGAPA kamu memilih kombinasi Hardware dan Software tersebut!
+                                        </li>
+                                    </ol>
+                                </div>
+
+                                <div class="bg-gradient-to-r from-orange-100 to-yellow-100 border-l-8 border-orange-500 p-8 rounded-r-3xl shadow-md">
+                                    <p class="text-2xl text-orange-900 font-bold flex items-center gap-3">
+                                        <i data-lucide="megaphone" style="width: 32px; height: 32px;"></i>
+                                        Kumpulkan karyamu kepada Bapak/Ibu Guru dan bersiaplah presentasi di kelas!
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        // Initialize App
+        window.onload = initApp;
+  </script>
+ </body>
+</html>
